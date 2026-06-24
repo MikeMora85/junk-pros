@@ -2238,6 +2238,10 @@ Sitemap: https://findjunkpros.com/sitemap.xml
     try {
       const businessOwners = await storage.getAllBusinessOwners();
       const allCompanies = await storage.getCompanies();
+      const Stripe = process.env.STRIPE_SECRET_KEY ? await import('stripe') : null;
+      const stripeClient = Stripe ? new Stripe.default(process.env.STRIPE_SECRET_KEY!, {
+        apiVersion: '2024-06-20' as any,
+      }) : null;
       
       // Build subscriber data with company and Stripe info
       const subscribers = await Promise.all(businessOwners.map(async (owner) => {
@@ -2245,24 +2249,24 @@ Sitemap: https://findjunkpros.com/sitemap.xml
         
         // Get Stripe subscription details if available
         let stripeData: any = null;
-        if (owner.stripeCustomerId && stripe) {
+        if (owner.stripeCustomerId && stripeClient) {
           try {
-            const customer = await stripe.customers.retrieve(owner.stripeCustomerId);
+            const customer = await stripeClient.customers.retrieve(owner.stripeCustomerId);
             if (customer && !customer.deleted) {
               // Get subscriptions
-              const subscriptions = await stripe.subscriptions.list({
+              const subscriptions = await stripeClient.subscriptions.list({
                 customer: owner.stripeCustomerId,
                 limit: 1,
               });
               
               // Get payment methods
-              const paymentMethods = await stripe.paymentMethods.list({
+              const paymentMethods = await stripeClient.paymentMethods.list({
                 customer: owner.stripeCustomerId,
                 type: 'card',
               });
               
               // Get invoices to calculate lifetime value
-              const invoices = await stripe.invoices.list({
+              const invoices = await stripeClient.invoices.list({
                 customer: owner.stripeCustomerId,
                 status: 'paid',
               });
@@ -2497,8 +2501,12 @@ Sitemap: https://findjunkpros.com/sitemap.xml
         return res.status(404).json({ error: "Subscriber not found" });
       }
       
-      if (owner.stripeSubscriptionId && stripe) {
-        await stripe.subscriptions.cancel(owner.stripeSubscriptionId);
+      if (owner.stripeSubscriptionId && process.env.STRIPE_SECRET_KEY) {
+        const Stripe = await import('stripe');
+        const stripeClient = new Stripe.default(process.env.STRIPE_SECRET_KEY, {
+          apiVersion: '2024-06-20' as any,
+        });
+        await stripeClient.subscriptions.cancel(owner.stripeSubscriptionId);
       }
       
       if (owner.companyId) {

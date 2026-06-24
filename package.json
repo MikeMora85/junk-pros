@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false server/index.ts",
-    "build": "vite build && tsc server/index.ts --outDir dist/server --module ESNext --moduleResolution bundler --skipLibCheck true",
+    "build": "vite build && esbuild server/index.ts --bundle --platform=node --format=esm --outfile=dist/server/index.js --packages=external --alias:@shared=./shared",
     "start": "NODE_ENV=production node dist/server/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -62,5 +62,8 @@
     "vite": "^7.1.8",
     "wouter": "^3.7.1",
     "zod": "^4.1.11"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
   }
 }
